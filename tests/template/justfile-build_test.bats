@@ -416,11 +416,13 @@ podman_build_args() {
     [ "${arg}" -gt "${marker}" ]
 }
 
-@test "build: forwards NVIDIA build arg only when set" {
+@test "build: omits NVIDIA build arg when NVIDIA is unset" {
     run_just build panora stable
     [ "$status" -eq 0 ]
     [[ "$(podman_build_args)" != *"--build-arg NVIDIA="* ]]
+}
 
+@test "build: forwards NVIDIA build arg when set" {
     NVIDIA=1 run_just build panora-nvidia stable
     [ "$status" -eq 0 ]
     [[ "$(podman_build_args)" == *"--build-arg NVIDIA=1"* ]]

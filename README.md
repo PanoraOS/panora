@@ -14,14 +14,14 @@ Panora is built from `quay.io/fedora-ostree-desktops/base-atomic:44` with
 [`ublue-os/brew`](https://github.com/ublue-os/brew), adding a complete scrolling
 Wayland desktop environment in two variants:
 
-- **`panora`** — standard Mesa / Intel / AMD image (with Terra codec-complete Mesa VA-API/VDPAU)
+- **`panora`** — standard Mesa / Intel / AMD image (with Terra codec-complete `mesa-*` and RPM Fusion Free codecs)
 - **`panora-nvidia`** — adds pre-built open-kernel NVIDIA drivers (`ublue-os/akmods-nvidia-open`) and NVIDIA Container Toolkit (`CDI`)
 
 ### Added Packages (Build-time)
 
-- **Compositor & Shell**: `scroll` (via Terra), `dms`, `dux-greeter`, `quickshell`, `dgop`, `dsearch`, `matugen` (via `duxlabs/dms` + `duxlabs/dux-repo`)
+- **Compositor & Shell**: `scroll` (via Terra), `dms`, `dux-greeter`, `quickshell`, `dux-gop`, `dux-search`, `matugen`, `material-symbols-fonts` (via `duxlabs/dms` + `duxlabs/dux-repo`)
 - **Desktop Core**: `greetd`, `foot`, `nautilus`, `gvfs*`, `file-roller`, `pipewire`, `wireplumber`, `bluez`, `NetworkManager-wifi`, `tuned-ppd`, `xorg-x11-server-Xwayland`, `xdg-desktop-portal-{wlr,gtk}`, `polkit`, `gnome-keyring`
-- **Utilities & Media**: `wl-clipboard`, `cliphist`, `grim`, `slurp`, `brightnessctl`, `playerctl`, `ddcutil`, `cava`, `qt5-qtwayland`, `qt6-qtwayland`, `qt6ct`, `adw-gtk3-theme`, `papirus-icon-theme`, `ffmpeg`, GStreamer plugins, `mesa-va-drivers-freeworld`, `mesa-vdpau-drivers-freeworld`
+- **Utilities & Media**: `wl-clipboard`, `cliphist`, `grim`, `slurp`, `brightnessctl`, `playerctl`, `ddcutil`, `cava`, `qt5-qtwayland`, `qt6-qtwayland`, `qt6ct`, `adw-gtk3-theme`, `papirus-icon-theme`, Terra patched `mesa-*`, RPM Fusion Free `ffmpeg`, `gstreamer1-plugins-bad-freeworld`, `gstreamer1-plugins-ugly`
 - **Fonts**: Noto Sans/Serif/Emoji, JetBrains Mono, Inter, Font Awesome
 - **Template CLI plumbing**: `just`, `gum`, `fzf`, `jq`, `uupd`
 

@@ -74,31 +74,35 @@ dnf5 install -y \
 
 echo "::endgroup::"
 
-echo "::group:: Install ScrollWM and multimedia codecs from Terra"
+echo "::group:: Install ScrollWM and codec-complete Mesa from Terra"
 
 FEDORA_VERSION="$(rpm -E %fedora)"
 dnf5 install -y --nogpgcheck \
 	--repofrompath "terra,https://repos.fyralabs.com/terra${FEDORA_VERSION}" \
 	terra-release \
-	terra-release-mesa \
-	terra-release-multimedia
+	terra-release-mesa
 
 # Keep Terra disabled by default; 90-cleanup.sh also enforces this as a backstop.
 dnf5 config-manager setopt 'terra*.enabled=0'
 
 dnf5 install -y --enablerepo=terra scroll
 
-# Install codec-complete Mesa VA-API/VDPAU and multimedia codecs from Terra,
-# allowing replacement of Fedora's patent-encumbered stub packages.
+# Install codec-complete Mesa drivers from Terra.
+dnf5 install -y --enablerepo=terra-mesa mesa-va-drivers mesa-dri-drivers mesa-vulkan-drivers
+dnf5 distro-sync -y --enablerepo=terra-mesa 'mesa-*'
+
+echo "::endgroup::"
+
+echo "::group:: Install multimedia codecs from RPM Fusion Free"
+
+dnf5 install -y "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-${FEDORA_VERSION}.noarch.rpm"
+dnf5 config-manager setopt 'rpmfusion*.enabled=0'
 dnf5 install -y \
-	--enablerepo=terra,terra-mesa,terra-multimedia \
+	--enablerepo=rpmfusion-free,rpmfusion-free-updates \
 	--allowerasing \
 	ffmpeg \
-	gstreamer1-plugins-bad-free \
-	gstreamer1-plugins-ugly \
-	gstreamer1-plugin-libav \
-	mesa-va-drivers-freeworld \
-	mesa-vdpau-drivers-freeworld
+	gstreamer1-plugins-bad-freeworld \
+	gstreamer1-plugins-ugly
 
 echo "::endgroup::"
 
@@ -109,9 +113,10 @@ copr_install_isolated_multi \
 	dms \
 	dux-greeter \
 	quickshell \
-	dgop \
-	dsearch \
-	matugen
+	dux-gop \
+	dux-search \
+	matugen \
+	material-symbols-fonts
 
 echo "::endgroup::"
 

@@ -92,7 +92,9 @@ If upstream rotates that key, update the copy; do not weaken the policy to
 Multi-COPR installs (such as `duxlabs/dms` + `duxlabs/dux-repo`) use
 `copr_install_isolated_multi` in `build/copr-helpers.sh` so all required COPRs
 are enabled together for dependency resolution and disabled before
-`90-cleanup.sh`. Terra (`terra`, `terra-mesa`, `terra-multimedia`) is installed
-in `30-desktop-scroll-dms.sh` with `--nogpgcheck --repofrompath`, disabled
-immediately via `dnf5 config-manager setopt 'terra*.enabled=0'`, and backed up
-by `terra*.repo` in `90-cleanup.sh`.
+`90-cleanup.sh`. Terra (`terra`, `terra-mesa`) is installed in
+`30-desktop-scroll-dms.sh` with `--nogpgcheck --repofrompath` and disabled
+immediately via `dnf5 config-manager setopt 'terra*.enabled=0'`, RPM Fusion Free
+(`rpmfusion-free`, `rpmfusion-free-updates`) is disabled via
+`dnf5 config-manager setopt 'rpmfusion*.enabled=0'`, and both `terra*.repo` and
+`rpmfusion-*.repo` are backed up by `90-cleanup.sh`.

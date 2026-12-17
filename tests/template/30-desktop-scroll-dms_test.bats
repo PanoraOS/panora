@@ -63,21 +63,26 @@ teardown() {
 	! grep -qE '"/usr/share/wayland-sessions' "${SCRIPT}"
 }
 
-@test "30-desktop-scroll-dms: installs base Wayland packages, ScrollWM, Terra codecs, and DMS suite" {
+@test "30-desktop-scroll-dms: installs base Wayland packages, ScrollWM, Terra Mesa, RPM Fusion codecs, and DMS suite" {
 	run bash "${SCRIPT}"
 	[ "$status" -eq 0 ]
 
 	mapfile -t calls <"${DNF5_LOG}"
+	[ "${#calls[@]}" -eq 14 ]
 	[[ "${calls[0]}" == install\ -y\ *pipewire*foot*nautilus*greetd* ]]
-	[[ "${calls[1]}" == *"--repofrompath terra,https://repos.fyralabs.com/terra44 terra-release terra-release-mesa terra-release-multimedia"* ]]
+	[[ "${calls[1]}" == *"--repofrompath terra,https://repos.fyralabs.com/terra44 terra-release terra-release-mesa"* ]]
 	[ "${calls[2]}" = "config-manager setopt terra*.enabled=0" ]
 	[ "${calls[3]}" = "install -y --enablerepo=terra scroll" ]
-	[[ "${calls[4]}" == install\ -y\ --enablerepo=terra,terra-mesa,terra-multimedia\ --allowerasing\ *ffmpeg*mesa-va-drivers-freeworld* ]]
-	[ "${calls[5]}" = "-y copr enable duxlabs/dms" ]
-	[ "${calls[6]}" = "-y copr disable duxlabs/dms" ]
-	[ "${calls[7]}" = "-y copr enable duxlabs/dux-repo" ]
-	[ "${calls[8]}" = "-y copr disable duxlabs/dux-repo" ]
-	[ "${calls[9]}" = "-y install --enablerepo=copr:copr.fedorainfracloud.org:duxlabs:dms,copr:copr.fedorainfracloud.org:duxlabs:dux-repo dms dux-greeter quickshell dgop dsearch matugen" ]
+	[ "${calls[4]}" = "install -y --enablerepo=terra-mesa mesa-va-drivers mesa-dri-drivers mesa-vulkan-drivers" ]
+	[ "${calls[5]}" = "distro-sync -y --enablerepo=terra-mesa mesa-*" ]
+	[ "${calls[6]}" = "install -y https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-44.noarch.rpm" ]
+	[ "${calls[7]}" = "config-manager setopt rpmfusion*.enabled=0" ]
+	[ "${calls[8]}" = "install -y --enablerepo=rpmfusion-free,rpmfusion-free-updates --allowerasing ffmpeg gstreamer1-plugins-bad-freeworld gstreamer1-plugins-ugly" ]
+	[ "${calls[9]}" = "-y copr enable duxlabs/dms" ]
+	[ "${calls[10]}" = "-y copr disable duxlabs/dms" ]
+	[ "${calls[11]}" = "-y copr enable duxlabs/dux-repo" ]
+	[ "${calls[12]}" = "-y copr disable duxlabs/dux-repo" ]
+	[ "${calls[13]}" = "-y install --enablerepo=copr:copr.fedorainfracloud.org:duxlabs:dms,copr:copr.fedorainfracloud.org:duxlabs:dux-repo dms dux-greeter quickshell dux-gop dux-search matugen material-symbols-fonts" ]
 }
 
 @test "30-desktop-scroll-dms: writes scroll.desktop with DesktopNames when absent" {
