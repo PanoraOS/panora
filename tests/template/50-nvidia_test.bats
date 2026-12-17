@@ -49,3 +49,11 @@ teardown() {
 	[[ "$output" == *"skipping NVIDIA driver phase"* ]]
 	[ ! -e "${CALL_LOG}" ]
 }
+
+@test "50-nvidia: enforces cosign policy, supports floating fallback with kernel alignment, and rebuilds initramfs" {
+	grep -qF '"/ctx/build/akmods-cosign.pub"' "${NVIDIA_SRC}"
+	grep -qF 'AKMODS_FALLBACK_TAG="${AKMODS_FLAVOR}-${FEDORA_MAJOR}"' "${NVIDIA_SRC}"
+	grep -qF '/tmp/kernel-rpms/kernel-core-${KERNEL_VERSION}.rpm' "${NVIDIA_SRC}"
+	grep -qF 'dracut' "${NVIDIA_SRC}"
+	grep -qF 'initramfs.img' "${NVIDIA_SRC}"
+}

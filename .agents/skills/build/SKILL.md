@@ -87,7 +87,11 @@ value, so build through `just`; a bare `podman build .` is unsupported.
 `skopeo` policy that accepts only images signed by `build/akmods-cosign.pub`, a
 copy of [ublue-os/akmods `cosign.pub`](https://github.com/ublue-os/akmods/blob/main/cosign.pub).
 If upstream rotates that key, update the copy; do not weaken the policy to
-`insecureAcceptAnything` to get a build through.
+`insecureAcceptAnything` to get a build through. It attempts the exact
+kernel-matched tag first and, when Fedora's `base-atomic` moves to a newer
+kernel before `ublue-os/akmods` rebuilds it, falls back to the signed
+`main-<fedora>` tag, aligns the kernel from the bundled `/kernel-rpms` payload,
+and regenerates `initramfs.img` with `dracut`.
 
 Multi-COPR installs (such as `duxlabs/dms` + `duxlabs/dux-repo`) use
 `copr_install_isolated_multi` in `build/copr-helpers.sh` so all required COPRs
