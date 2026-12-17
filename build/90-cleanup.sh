@@ -36,6 +36,7 @@ third_party_repo_files=(
 	"${REPOS_DIR}"/_copr:*.repo
 	"${REPOS_DIR}"/_copr_*.repo
 	"${REPOS_DIR}"/rpmfusion-*.repo
+	"${REPOS_DIR}"/terra*.repo
 )
 for repo_name in fedora-multimedia tailscale fedora-cisco-openh264 fedora-coreos-pool; do
 	third_party_repo_files+=("${REPOS_DIR}/${repo_name}.repo")

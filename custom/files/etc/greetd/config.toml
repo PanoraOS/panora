@@ -1,0 +1,6 @@
+[terminal]
+vt = 1
+
+[default_session]
+command = "dms-greeter --command scroll -C /etc/greetd/scroll"
+user = "greeter"

@@ -1,7 +1,7 @@
-export IMAGE_NAME := env("IMAGE_NAME", "finpilot")
+export IMAGE_NAME := env("IMAGE_NAME", "panora")
 export DEFAULT_TAG := env("DEFAULT_TAG", "stable")
 export PODMAN := env("PODMAN", "podman")
-export REPO_ORG := env("GITHUB_REPOSITORY_OWNER", "projectbluefin")
+export REPO_ORG := env("GITHUB_REPOSITORY_OWNER", "panoraos")
 export bib_image := env("BIB_IMAGE", "ghcr.io/osbuild/bootc-image-builder:latest@sha256:a38ce21c919966886121f8cf9887e15d33c9247bc5d3ecbfc269f9efd5fc1d6e")
 export qemu_image := env("QEMU_IMAGE", "ghcr.io/qemus/qemu:7.50@sha256:e7f6fda52503a546fd649670ba46e4bc23dc6dcef275bc3fac48877fbbc430df")
 export vm_ram := env("VM_RAM", "8192")
@@ -137,7 +137,7 @@ sudoif command *args:
 # registry already has that version, and a clean worktree also stamps the short
 # HEAD SHA.
 #
-# Example: just build finpilot stable-testing
+# Example: just build panora stable-testing
 
 # Build the image using the specified parameters
 [group('Image')]
@@ -163,7 +163,7 @@ build $target_image=IMAGE_NAME $tag=DEFAULT_TAG:
     # ARG IMAGE_VENDOR, which is what a local build of a copy of the template
     # uses. projectbluefin is the last resort for a Containerfile without it.
     containerfile_vendor=$(sed -n 's/^ARG IMAGE_VENDOR="\(.*\)"$/\1/p' Containerfile | head -n1)
-    image_vendor="${IMAGE_VENDOR:-${GITHUB_REPOSITORY_OWNER:-${containerfile_vendor:-projectbluefin}}}"
+    image_vendor="${IMAGE_VENDOR:-${GITHUB_REPOSITORY_OWNER:-${containerfile_vendor:-panoraos}}}"
 
     # target_image names the local image, and the VM recipes pass it with a
     # `localhost/` prefix. The identity must not carry that prefix: image-info
@@ -209,6 +209,9 @@ build $target_image=IMAGE_NAME $tag=DEFAULT_TAG:
     BUILD_ARGS+=("--build-arg" "IMAGE_VENDOR=${image_vendor}")
     BUILD_ARGS+=("--build-arg" "UBLUE_IMAGE_TAG=${UBLUE_IMAGE_TAG:-${tag}}")
     BUILD_ARGS+=("--build-arg" "BASE_IMAGE_NAME=${base_image_name}")
+    if [[ -n "${NVIDIA:-}" ]]; then
+        BUILD_ARGS+=("--build-arg" "NVIDIA=${NVIDIA}")
+    fi
 
     # The Containerfile owns the OCI/ArtifactHub metadata, including URLs
     # derived from image identity. Pass only explicit metadata overrides.
@@ -277,7 +280,7 @@ tag-images $image_name="" $default_tag="" $tags="":
 # rootful, so CI runs `sudo -E just sbom`. build-image.yml and pr-build.yml both
 # call this recipe, so the PR check scans exactly the way main does (#686).
 #
-# Example: sudo -E just sbom finpilot stable
+# Example: sudo -E just sbom panora stable
 
 # Generate the SBOM for a locally built image
 [group('Image')]

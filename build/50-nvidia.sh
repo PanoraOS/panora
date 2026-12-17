@@ -3,29 +3,25 @@
 set -euo pipefail
 
 ###############################################################################
-# Example: NVIDIA driver and container toolkit
+# NVIDIA open-kernel driver and container toolkit (optional variant)
 ###############################################################################
 # Provisions NVIDIA support into the base image from the pre-built akmods that
-# ublue-os publishes, following Bluefin's NVIDIA setup step for step.
+# ublue-os publishes when built with ARG NVIDIA=1 (panora-nvidia).
+# When NVIDIA != 1 (default standard Mesa panora image), this phase exits early
+# as a no-op so layers above remain shared.
 #
 # Nothing is compiled here. ublue-os/akmods publishes the modules as a container
 # image whose tag carries the exact kernel version, so the akmod and the kernel
 # it was built against are always taken together.
 #
-# To use this script:
-# 1. Rename it to remove the .example extension: 50-nvidia.sh
-# 2. Add the explicit RUN block from build/README.md for
-#    /ctx/build/50-nvidia.sh after the 20-packages-and-services.sh block and
-#    before the 90-cleanup.sh block in the Containerfile.
-#
 # Hardware-verified only: a container build can install the driver but cannot
 # prove it loads or that Wayland comes up. Check `nvidia-smi` on a real GPU.
-#
-# Bluefin adds Mutter's kms-modifiers for NVIDIA images in its image-info phase,
-# by amending the gschema override its Common layer ships. This template overlays
-# Common's shared layer only, so that override is not present here. Add the key
-# yourself if your hardware needs it.
 ###############################################################################
+
+if [[ "${NVIDIA:-0}" != "1" ]]; then
+	echo "NVIDIA build disabled (NVIDIA=${NVIDIA:-0}); skipping NVIDIA driver phase."
+	exit 0
+fi
 
 # Stock Fedora kernels, Silverblue included, use the "main" flavor.
 AKMODS_FLAVOR="${AKMODS_FLAVOR:-main}"
@@ -119,6 +115,16 @@ curl -fsSL https://nvidia.github.io/libnvidia-container/stable/rpm/nvidia-contai
 dnf5 install -y nvidia-container-toolkit-base
 nvidia-ctk config --set nvidia-container-cli.no-cgroups --in-place
 rm -f /etc/yum.repos.d/nvidia-container-toolkit.repo
+
+echo "::endgroup::"
+
+echo "::group:: Configure NVIDIA Wayland environment"
+
+install -d -m0755 /etc/environment.d
+cat >/etc/environment.d/20-panora-nvidia.conf <<'EOF'
+LIBVA_DRIVER_NAME=nvidia
+__GLX_VENDOR_LIBRARY_NAME=nvidia
+EOF
 
 echo "::endgroup::"
 

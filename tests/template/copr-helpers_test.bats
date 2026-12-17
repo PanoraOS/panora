@@ -130,3 +130,30 @@ teardown() {
     [ "$status" -eq 0 ]
     [ ! -f "${DNF5_LOG}" ]
 }
+
+@test "copr_install_isolated_multi: enables and disables all COPRs before installing" {
+    run copr_install_isolated_multi "duxlabs/dms duxlabs/dux-repo" dms dux-greeter
+
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Installing dms dux-greeter from COPRs duxlabs/dms duxlabs/dux-repo (isolated)"* ]]
+
+    mapfile -t calls <"${DNF5_LOG}"
+    [ "${#calls[@]}" -eq 5 ]
+    [ "${calls[0]}" = "-y copr enable duxlabs/dms" ]
+    [ "${calls[1]}" = "-y copr disable duxlabs/dms" ]
+    [ "${calls[2]}" = "-y copr enable duxlabs/dux-repo" ]
+    [ "${calls[3]}" = "-y copr disable duxlabs/dux-repo" ]
+    [ "${calls[4]}" = "-y install --enablerepo=copr:copr.fedorainfracloud.org:duxlabs:dms,copr:copr.fedorainfracloud.org:duxlabs:dux-repo dms dux-greeter" ]
+}
+
+@test "copr_install_isolated_multi: fails when no COPRs or packages are supplied" {
+    run copr_install_isolated_multi "" dms
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"ERROR: No COPRs specified for copr_install_isolated_multi"* ]]
+    [ ! -f "${DNF5_LOG}" ]
+
+    run copr_install_isolated_multi "duxlabs/dms"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"ERROR: No packages specified for copr_install_isolated_multi"* ]]
+    [ ! -f "${DNF5_LOG}" ]
+}
