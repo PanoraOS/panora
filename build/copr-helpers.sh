@@ -28,3 +28,44 @@ copr_install_isolated() {
 
 	echo "Installed ${packages[*]} from $copr_name"
 }
+
+copr_install_isolated_multi() {
+	local coprs_spec="${1:-}"
+	shift || true
+	local packages=("$@")
+
+	local coprs=()
+	if [[ -n "${coprs_spec}" ]]; then
+		read -r -a coprs <<<"${coprs_spec}"
+	fi
+
+	if [[ ${#coprs[@]} -eq 0 ]]; then
+		echo "ERROR: No COPRs specified for copr_install_isolated_multi"
+		return 1
+	fi
+
+	if [[ ${#packages[@]} -eq 0 ]]; then
+		echo "ERROR: No packages specified for copr_install_isolated_multi"
+		return 1
+	fi
+
+	local repo_ids=()
+	local copr
+	for copr in "${coprs[@]}"; do
+		repo_ids+=("copr:copr.fedorainfracloud.org:${copr//\//:}")
+	done
+
+	local enablerepo_arg
+	enablerepo_arg="$(IFS=,; echo "${repo_ids[*]}")"
+
+	echo "Installing ${packages[*]} from COPRs ${coprs[*]} (isolated)"
+
+	for copr in "${coprs[@]}"; do
+		dnf5 -y copr enable "${copr}"
+		dnf5 -y copr disable "${copr}"
+	done
+
+	dnf5 -y install --enablerepo="${enablerepo_arg}" "${packages[@]}"
+
+	echo "Installed ${packages[*]} from ${coprs[*]}"
+}

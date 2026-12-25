@@ -30,13 +30,14 @@ Order matters for cache: volatile values go after the expensive layers.
 ## The Justfile
 
 ```bash
-just build            # build the image
-just build-qcow2      # build a QCOW2 disk image
-just build-iso        # build an installer ISO
-just run-vm-qcow2     # boot the image in a VM
-just test-unit        # run the suite
-just lint             # shellcheck every tracked script
-just check            # verify Justfile syntax
+just build                              # build the standard Mesa image (panora)
+NVIDIA=1 just build panora-nvidia stable # build the NVIDIA variant
+just build-qcow2                        # build a QCOW2 disk image
+just build-iso                          # build an installer ISO
+just run-vm-qcow2                       # boot the image in a VM
+just test-unit                          # run the suite
+just lint                               # shellcheck every tracked script
+just check                              # verify Justfile syntax
 ```
 
 `just --list` has the rest. `IMAGE_NAME` defaults to the value in the Justfile
@@ -82,8 +83,22 @@ value, so build through `just`; a bare `podman build .` is unsupported.
 `.example` and add a `RUN` block after the package phase.
 [build/README.md](../../../build/README.md) has the block to copy.
 
-`50-nvidia.sh.example` pulls `ghcr.io/ublue-os/akmods-nvidia-open` through a
+`50-nvidia.sh` is active in the Containerfile and gated by `ARG NVIDIA="0"` so standard and NVIDIA builds share every layer through `30-desktop-scroll-dms.sh`. It pulls `ghcr.io/ublue-os/akmods-nvidia-open` through a
 `skopeo` policy that accepts only images signed by `build/akmods-cosign.pub`, a
 copy of [ublue-os/akmods `cosign.pub`](https://github.com/ublue-os/akmods/blob/main/cosign.pub).
 If upstream rotates that key, update the copy; do not weaken the policy to
-`insecureAcceptAnything` to get a build through.
+`insecureAcceptAnything` to get a build through. It attempts the exact
+kernel-matched tag first and, when Fedora's `base-atomic` moves to a newer
+kernel before `ublue-os/akmods` rebuilds it, falls back to the signed
+`main-<fedora>` tag, aligns the kernel from the bundled `/kernel-rpms` payload,
+and regenerates `initramfs.img` with `dracut`.
+
+Multi-COPR installs (such as `duxlabs/dms` + `duxlabs/dux-repo`) use
+`copr_install_isolated_multi` in `build/copr-helpers.sh` so all required COPRs
+are enabled together for dependency resolution and disabled before
+`90-cleanup.sh`. Terra (`terra`, `terra-mesa`) is installed in
+`30-desktop-scroll-dms.sh` with `--nogpgcheck --repofrompath` and disabled
+immediately via `dnf5 config-manager setopt 'terra*.enabled=0'`, RPM Fusion Free
+(`rpmfusion-free`, `rpmfusion-free-updates`) is disabled via
+`dnf5 config-manager setopt 'rpmfusion*.enabled=0'`, and both `terra*.repo` and
+`rpmfusion-*.repo` are backed up by `90-cleanup.sh`.

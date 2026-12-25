@@ -1,101 +1,111 @@
-# finpilot
+# Panora
 
-A template for building your own bootc operating system image, assembled the
-same way Bluefin, Aurora, and Bluefin LTS are: from shared OCI layers rather
-than by modifying an existing image. The desktop configuration comes from
-[`projectbluefin/common`](https://github.com/projectbluefin/common), Homebrew
-from [`ublue-os/brew`](https://github.com/ublue-os/brew), and the rest is yours.
-
-It is built to be driven by hand or by an agent.
+An opinionated, Zirconium-inspired Fedora Atomic (`bootc`) desktop image built
+with **ScrollWM** (`dawsers/scroll`), **DMS / Dux Modular Shell** (`duxlabs.dev`),
+and **Dux Greeter** (`greetd`) on top of the `finpilot` / Project Bluefin OCI
+template.
 
 > Be the one who moves, not the one who is moved.
 
-## What Makes this Raptor Different?
+## What Makes Panora Different?
 
-Here are the changes from [Base Image Name]. This image is based on
-[Bluefin/Bazzite/Aurora/etc] and includes these customizations:
+Panora is built from `quay.io/fedora-ostree-desktops/base-atomic:44` with
+[`projectbluefin/common`](https://github.com/projectbluefin/common) and
+[`ublue-os/brew`](https://github.com/ublue-os/brew), adding a complete scrolling
+Wayland desktop environment in two variants:
+
+- **`panora`** — standard Mesa / Intel / AMD image (with Terra codec-complete `mesa-*` and RPM Fusion Free codecs)
+- **`panora-nvidia`** — adds pre-built open-kernel NVIDIA drivers (`ublue-os/akmods-nvidia-open`) and NVIDIA Container Toolkit (`CDI`)
 
 ### Added Packages (Build-time)
 
-- List the packages you install at build time
+- **Compositor & Shell**: `scroll` (via Terra), `dms`, `dux-greeter`, `quickshell`, `dux-gop`, `dux-search`, `matugen`, `material-symbols-fonts` (via `duxlabs/dms` + `duxlabs/dux-repo`)
+- **Desktop Core**: `greetd`, `foot`, `nautilus`, `gvfs*`, `file-roller`, `pipewire`, `wireplumber`, `bluez`, `NetworkManager-wifi`, `tuned-ppd`, `xorg-x11-server-Xwayland`, `xdg-desktop-portal-{wlr,gtk}`, `polkit`, `gnome-keyring`
+- **Utilities & Media**: `wl-clipboard`, `cliphist`, `grim`, `slurp`, `brightnessctl`, `playerctl`, `ddcutil`, `cava`, `qt5-qtwayland`, `qt6-qtwayland`, `qt6ct`, `adw-gtk3-theme`, `papirus-icon-theme`, Terra patched `mesa-*`, RPM Fusion Free `ffmpeg`, `gstreamer1-plugins-bad-freeworld`, `gstreamer1-plugins-ugly`
+- **Fonts**: Noto Sans/Serif/Emoji, JetBrains Mono, Inter, Font Awesome
+- **Template CLI plumbing**: `just`, `gum`, `fzf`, `jq`, `uupd`
 
 ### Added Applications (Runtime)
 
-- **CLI tools (Homebrew)**: list them
-- **GUI apps (Flatpak)**: list them
-
-### Removed or Disabled
-
-- List anything removed from the base image
+- **CLI tools (Homebrew)**: declared in `custom/brew/` (`ujust install-default-apps`, `ujust install-dev-tools`)
+- **GUI apps (Flatpak, first boot)**:
+  - `org.mozilla.firefox` (Firefox)
+  - `io.github.kolunmi.Bazaar` (Bazaar Flathub store)
+  - `com.github.tchx84.Flatseal` (Flatseal)
 
 ### Configuration Changes
 
-- Systemd services enabled or disabled
-- Desktop environment changes
-- Other notable modifications
+- **Display Manager**: `greetd.service` enabled on `graphical.target` running `dms-greeter --command scroll -C /etc/greetd/scroll`
+- **XDG Portals**: `/usr/share/xdg-desktop-portal/scroll-portals.conf` routing `Screenshot` and `ScreenCast` to `wlr`, defaults to `gtk`
+- **Seeded `/etc/skel/.config/`**:
+  - `scroll/config` — Zirconium-style scrolling keybinds (`Super+Space`/`Super+d` DMS launcher, `Super+Tab` overview, `Super+minus/equal` column width cycling, `Super+Return` Foot, `Super+e` Nautilus, `Super+Alt+l` lock, `Super+v` clipboard, `Super+n` notifications, `Super+Shift+e` powermenu)
+  - `foot/foot.ini` — JetBrains Mono 11pt dark palette
+  - `environment.d/10-panora-wayland.conf` — Wayland session defaults (`XDG_CURRENT_DESKTOP=scroll`)
+- **Services**: `bluetooth.service`, `tuned-ppd.service`, user `pipewire`/`wireplumber`, `uupd.timer`, `brew-setup.service`, `flatpak-preinstall.service`, `podman.socket`
 
-_Last updated: [date]_
+## Default Keybinds Quick Reference
 
-> This section is what tells your users how your image differs from its base.
-> Update it whenever you add or remove a package, app, or service.
+| Keybind | Action |
+|---|---|
+| `Super + Return` | Open Foot terminal |
+| `Super + Space` / `Super + d` | Toggle DMS Spotlight launcher |
+| `Super + e` | Open Nautilus files |
+| `Super + q` | Close focused window |
+| `Super + h/j/k/l` (or Arrows) | Focus left / down / up / right |
+| `Super + Shift + h/j/k/l` | Move window/column |
+| `Super + -` / `Super + =` | Cycle column width (`cycle_size h`) |
+| `Super + t` / `Super + Shift + f` | Set column width to 50% / 100% |
+| `Super + f` | Toggle fullscreen |
+| `Super + Tab` / `Super + Shift + Tab` | Workspace / all-workspaces overview |
+| `Super + v` | Toggle DMS clipboard history |
+| `Super + n` | Toggle DMS notification center |
+| `Super + Alt + l` | Lock screen (`dms ipc call lock lock`) |
+| `Super + Shift + e` | Toggle DMS power menu |
+| `Print` / `Super + Shift + s` | Fullscreen / region screenshot |
 
-## Quick start
+## Switching to Panora
 
-1. **Create your repository** — "Use this template" on GitHub.
-2. **Rename the project.** The published name is your repository name. Three
-   files carry it as a literal, and `just test-contract` fails if they disagree:
+From an existing Fedora Atomic / `bootc` installation:
 
-   - `Containerfile` — the `# Name:` comment and `ARG IMAGE_NAME`
-   - `Justfile` — the `IMAGE_NAME` default
-   - `artifacthub-repo.yml` — `repositoryID`
+```bash
+# Standard Mesa / Intel / AMD image (testing stream)
+sudo bootc switch --transport registry ghcr.io/panoraos/panora:stable-testing
+sudo systemctl reboot
 
-   Grep for `finpilot` afterwards to catch the prose and the examples.
+# NVIDIA open-kernel driver image (testing stream)
+sudo bootc switch --transport registry ghcr.io/panoraos/panora-nvidia:stable-testing
+sudo systemctl reboot
+```
 
-   Also set `ARG IMAGE_VENDOR` in the `Containerfile` to your GitHub user or
-   organization name, in lower case. Builds on your own computer use it; GitHub
-   Actions uses the repository owner.
-3. **Finish setup.** [The `onboarding` skill](.agents/skills/onboarding/SKILL.md)
-   carries the rest — enabling Actions, auto-merge and workflow permissions, the
-   Renovate token, the `stable` branch, branch protection on both branches, and
-   the labels. Every step has a `gh` command and a GitHub-website route, and the
-   skill ends by auditing that each setting matches.
+Once promoted to `stable`, replace `:stable-testing` with `:stable`.
 
-## What's included
+Then, as your user:
 
-**Build system**
+```bash
+ujust install-config          # re-apply /etc/skel/.config defaults (with backups)
+ujust sync-greeter            # sync current DMS theme/wallpaper to Dux Greeter
+ujust reload-scroll           # reload ScrollWM configuration
+ujust install-default-apps    # Homebrew: the default Brewfile
+ujust install-dev-tools       # Homebrew: the development Brewfile
+ujust configure-dev-groups    # add yourself to docker and libvirt
+```
 
-- A build on every push to `main`, publishing `:stable-testing`
-- Renovate through `projectbluefin/actions`, updating pinned actions and image
-  digests every six hours
-- Images older than 90 days pruned automatically
-- Pull requests validated for shellcheck, hadolint, Brewfiles, Flatpaks,
-  Justfiles, and Renovate config
-- Keyless OIDC signing on every published image, enforced at promotion
-  ([where the signature is checked](#where-the-signature-is-checked))
+First boot unpacks Homebrew and installs the declared Flatpaks; both need a
+network connection. Check them with `systemctl status brew-setup.service` and
+`systemctl status flatpak-preinstall.service`.
 
-**Runtime**
+## Local Building & Testing
 
-- Homebrew, pre-staged at build time and unpacked on first boot
-- Flatpaks declared in `custom/flatpaks/`, installed on first boot
-- `ujust` shortcuts for the Brewfiles and for re-applying configuration
-- `uupd` for scheduled system updates
-
-## Customize
-
-Pick your base image on the `Containerfile`'s `FROM` line; the template defaults
-to Fedora Silverblue. That line is the only place the base is chosen: `just build`
-reads the image name and the tag from it, and the Fedora major comes from the
-base image itself during the build.
-
-Then add to your image:
-
-- **System packages** — `build/20-packages-and-services.sh` ([guide](build/README.md))
-- **CLI tools** — `custom/brew/` ([guide](custom/brew/README.md))
-- **GUI apps** — `custom/flatpaks/` ([guide](custom/flatpaks/README.md))
-- **Commands** — `custom/ujust/` ([guide](custom/ujust/README.md))
-
-[The `customize` skill](.agents/skills/customize/SKILL.md) decides which of
-those a given package belongs in.
+```bash
+just build panora stable                  # build standard Mesa image
+NVIDIA=1 just build panora-nvidia stable  # build NVIDIA variant
+just build-qcow2                          # build a QCOW2 disk image
+just run-vm-qcow2                         # boot it in a VM
+just build-iso                            # build an installer ISO
+just test-unit                            # run the test suite
+just lint                                 # shellcheck tracked *.sh scripts
+just check                                # check Justfile & ujust formatting
+```
 
 ## Releases
 
@@ -104,11 +114,9 @@ those a given package belongs in.
 | `main`   | `:stable-testing` | Testers and release candidates |
 | `stable` | `:stable`         | Production                     |
 
-Merging to `main` publishes `:stable-testing`. The promotion PR, opened weekly
-on Tuesdays (or by dispatching `promote-main-to-stable.yml`), publishes
-`:stable` when merged. Promotion verifies the cosign signature on the
-testing image before it reports ready, and refuses to promote at all once `main`
-has moved past the commit the promotion PR was built from.
+Merging to `main` publishes `:stable-testing` for both `panora` and
+`panora-nvidia`. The weekly promotion PR (`main` → `stable`) promotes both
+verified digests without rebuilding.
 
 > **Known gap:** the promotion gate checks the digest and the signature only. It
 > runs no end-to-end tests, so `release/ready` means "signed and unmodified",
@@ -121,13 +129,10 @@ key to generate or store.
 
 ```bash
 cosign verify \
-  --certificate-identity-regexp="https://github.com/your-username/your-repo-name/.github/workflows/" \
+  --certificate-identity-regexp="https://github.com/panoraos/panora/.github/workflows/" \
   --certificate-oidc-issuer="https://token.actions.githubusercontent.com" \
-  ghcr.io/your-username/your-repo-name:stable
+  ghcr.io/panoraos/panora:stable
 ```
-
-Unsigned images fail the promotion gate, so `main → stable` reports
-`release/blocked` until signing is restored.
 
 ### Where the signature is checked
 
@@ -136,58 +141,6 @@ promotion gate is the only enforcement point. An installed system pulls its
 updates over an unverified transport (`image-info.json`'s `image-ref` is
 `ostree-unverified-image:docker://…`), so `bootc upgrade` does not check the
 cosign signature.
-
-That is a deliberate statement of what the image can actually do, not an
-oversight. Device-side verification runs through
-`/etc/containers/policy.json`, which matches a keyless Fulcio certificate on
-`subjectEmail` only — mandatory and exact. A GitHub Actions certificate
-identifies its workflow in a URI SAN and carries no email, so no policy entry
-can match it, and the inherited policy's `""` catch-all
-(`insecureAcceptAnything`) would accept the image regardless. A signed-looking
-`image-ref` here would verify nothing while implying it verified something.
-
-Making updates verify on the device means signing with a key the policy can
-name: publish with a cosign keypair, merge a `sigstoreSigned` scope for your
-namespace into the inherited policy (with `jq`, during
-[`build/10-overlay.sh`](build/10-overlay.sh) — never by shipping a whole
-`policy.json` through `custom/files/`, which freezes every scope you inherited),
-add a `registries.d` entry with `use-sigstore-attachments: true` for it, and
-flip `IMAGE_REF` back to `ostree-image-signed:`. Validate that on a real
-install before shipping it: a scope that does not match turns `bootc upgrade`
-into a hard refusal. `tests/contract/image-signing_test.bats` holds the two
-sides together, so changing one without the other fails the suite.
-
-## Using your image
-
-Switch to a built image:
-
-```bash
-sudo bootc switch --transport registry ghcr.io/your-username/your-repo-name:stable-testing
-sudo systemctl reboot
-```
-
-Then, as your user:
-
-```bash
-ujust install-default-apps    # Homebrew: the default Brewfile
-ujust install-dev-tools       # Homebrew: the development Brewfile
-ujust configure-dev-groups    # add yourself to docker and libvirt
-ujust install-config          # re-apply the image defaults, backing up yours
-```
-
-First boot unpacks Homebrew and installs the declared Flatpaks; both need a
-network connection. Check them with `systemctl status brew-setup.service` and
-`systemctl status flatpak-preinstall.service`.
-
-## Local testing
-
-```bash
-just build            # build the container image
-just build-qcow2      # build a QCOW2 disk image
-just run-vm-qcow2     # boot it in a VM (QEMU, or a browser console when QEMU is not installed)
-just build-iso        # build an installer ISO
-just test-unit        # run the test suite
-```
 
 ## Troubleshooting
 
@@ -200,17 +153,6 @@ surprises:
   Wi-Fi is configured installs nothing. Reboot once you are online.
 - **No `brew`.** `brew-setup.service` unpacks Homebrew on first boot; check its
   status before reaching for a reinstall.
-
-## Community
-
-- [Universal Blue Discord](https://discord.gg/WEu6BdFEtp)
-- [bootc discussions](https://github.com/bootc-dev/bootc/discussions)
-
-## Learn more
-
-- [Universal Blue](https://universal-blue.org/)
-- [bootc](https://containers.github.io/bootc/)
-- [Project Bluefin contributing guide](https://docs.projectbluefin.io/contributing/)
 
 ## Contributing
 

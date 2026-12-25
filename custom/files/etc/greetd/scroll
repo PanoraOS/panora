@@ -1,0 +1,4 @@
+# Minimal ScrollWM configuration for the Dux Greeter (greetd) login screen.
+# dms-greeter appends its own launch command automatically.
+output * bg #0b0d12 solid_color
+default_border none

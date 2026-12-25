@@ -30,17 +30,12 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build:
-    name: PR image build
-    # Pinned to 24.04: projectbluefin/actions' setup-runner hard-asserts
-    # `ubuntu-24.04` when adding its resolute apt source (see build-image.yml).
-    runs-on: ubuntu-24.04
-    # One build with a cold cache fits well inside this; main's cached build
-    # takes about 25 minutes.
-    timeout-minutes: 150
-    permissions:
-      contents: read
-
+  decide:
+    name: Check build inputs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.decide.outputs.build }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -82,14 +77,45 @@ jobs:
             echo "No build inputs changed; skipping the image build." | tee -a "${GITHUB_STEP_SUMMARY}"
           fi
 
+  build:
+    name: PR image build (${{ matrix.variant.name }})
+    needs: decide
+    # Pinned to 24.04: projectbluefin/actions' setup-runner hard-asserts
+    # `ubuntu-24.04` when adding its resolute apt source (see build-image.yml).
+    runs-on: ubuntu-24.04
+    # One build with a cold cache fits well inside this; main's cached build
+    # takes about 25 minutes.
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        variant:
+          - name: standard
+            suffix: ""
+            nvidia: "0"
+          - name: nvidia
+            suffix: "-nvidia"
+            nvidia: "1"
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        if: needs.decide.outputs.build == '1'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
       - name: Prepare environment
-        if: steps.decide.outputs.build == '1'
+        if: needs.decide.outputs.build == '1'
         run: |
-          echo "IMAGE_NAME=${IMAGE_NAME,,}" >> "${GITHUB_ENV}"
+          base_name="${IMAGE_NAME,,}"
+          echo "IMAGE_NAME=${base_name}${{ matrix.variant.suffix }}" >> "${GITHUB_ENV}"
           echo "IMAGE_VENDOR=${IMAGE_VENDOR,,}" >> "${GITHUB_ENV}"
+          echo "NVIDIA=${{ matrix.variant.nvidia }}" >> "${GITHUB_ENV}"
 
       - name: Setup runner
-        if: steps.decide.outputs.build == '1'
+        if: needs.decide.outputs.build == '1'
         uses: projectbluefin/actions/bootc-build/setup-runner@10e1521c9e3d686a6ca828aba4651b1918f6e645 # v1
         with:
           storage-backend: btrfs
@@ -98,7 +124,7 @@ jobs:
           install-tools: '["just"]'
 
       - name: Restore DNF cache
-        if: steps.decide.outputs.build == '1'
+        if: needs.decide.outputs.build == '1'
         uses: projectbluefin/actions/bootc-build/dnf-cache@10e1521c9e3d686a6ca828aba4651b1918f6e645 # v1
         with:
           action: restore
@@ -108,13 +134,15 @@ jobs:
       # A single attempt: a real break should report red after one build, not
       # three. Re-run the job by hand for a suspected flake.
       - name: Build image
-        if: steps.decide.outputs.build == '1'
+        if: needs.decide.outputs.build == '1'
         timeout-minutes: 120
+        env:
+          NVIDIA: ${{ env.NVIDIA }}
         run: |
           sudo -E "$(command -v just)" build "${IMAGE_NAME}" "${DEFAULT_TAG}"
 
       - name: Report built image
-        if: steps.decide.outputs.build == '1'
+        if: needs.decide.outputs.build == '1'
         run: |
           sudo podman image exists "localhost/${IMAGE_NAME}:${DEFAULT_TAG}"
           echo "Built localhost/${IMAGE_NAME}:${DEFAULT_TAG} (not pushed)." | tee -a "${GITHUB_STEP_SUMMARY}"
@@ -125,14 +153,14 @@ jobs:
       # #681's broken scan merged with every check green (#686). Nothing is
       # uploaded: this job stays read-only.
       - name: Install Syft
-        if: steps.decide.outputs.build == '1'
+        if: needs.decide.outputs.build == '1'
         id: setup-syft
         uses: anchore/sbom-action/download-syft@e22c389904149dbc22b58101806040fa8d37a610 # v0
         with:
           syft-version: v1.44.0
 
       - name: Scan the built image
-        if: steps.decide.outputs.build == '1'
+        if: needs.decide.outputs.build == '1'
         shell: bash
         env:
           SYFT_CMD: ${{ steps.setup-syft.outputs.cmd }}
