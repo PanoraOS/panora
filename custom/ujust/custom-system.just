@@ -144,3 +144,18 @@ install-config:
         echo "Backed up:"
         printf '  - %s\n' "${backed_up[@]}"
     fi
+
+# Sync the current user's DMS theme and wallpaper to Dux Greeter
+[group('Desktop')]
+sync-greeter:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    echo "Syncing DMS configuration to Dux Greeter..."
+    sudo dms-greeter sync
+
+# Reload the ScrollWM compositor configuration
+[group('Desktop')]
+reload-scroll:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    scrollmsg reload

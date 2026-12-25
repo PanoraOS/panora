@@ -252,6 +252,29 @@ EOF
 	grep -q '^enabled=1' "${REPOS_DIR}/fedora.repo"
 }
 
+@test "90-cleanup: disables an RPM-owned terra repository as a backstop" {
+	# terra-release owns /etc/yum.repos.d/terra*.repo, so rpm -qf succeeds
+	# on it and the ownership pass skips it; the fixed terra*.repo glob in
+	# third_party_repo_files must still disable it.
+	printf '[terra]\nenabled=1\n' >"${REPOS_DIR}/terra.repo"
+	printf '[terra-mesa]\nenabled=1\n' >"${REPOS_DIR}/terra-mesa.repo"
+	cat >"${STUB_BIN}/rpm" <<'EOF'
+#!/usr/bin/bash
+case "$(basename "$2")" in
+  fedora.repo|terra.repo|terra-mesa.repo) exit 0 ;;
+esac
+exit 1
+EOF
+	chmod +x "${STUB_BIN}/rpm"
+
+	run_cleanup
+	[ "$status" -eq 0 ]
+
+	grep -q '^enabled=0' "${REPOS_DIR}/terra.repo"
+	grep -q '^enabled=0' "${REPOS_DIR}/terra-mesa.repo"
+	grep -q '^enabled=1' "${REPOS_DIR}/fedora.repo"
+}
+
 @test "90-cleanup: guard fails the build when an unowned third-party repository is still enabled" {
 	# An unowned repository the build added has no fixed name in the disable
 	# list, so the guard must catch it via dnf. Seed dnf's view with the repo id.

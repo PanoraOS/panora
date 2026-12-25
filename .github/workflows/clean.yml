@@ -13,6 +13,10 @@ concurrency:
 jobs:
   delete-older-than-90:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        suffix: ["", "-nvidia"]
     permissions:
       contents: read
       packages: write
@@ -22,10 +26,10 @@ jobs:
         shell: bash
         run: |
           # Derive the cleanup target from the repository name (lowercased),
-          # exactly as build-image.yml derives the publish target, so a renamed
-          # fork cleans the package it actually pushes.
+          # matching build-image.yml, so a renamed fork cleans the packages it
+          # actually pushes without hardcoding the canonical name.
           name="${{ github.event.repository.name }}"
-          echo "name=${name,,}" >> "${GITHUB_OUTPUT}"
+          echo "name=${name,,}${{ matrix.suffix }}" >> "${GITHUB_OUTPUT}"
 
       - name: Cleanup old images
         uses: projectbluefin/actions/bootc-build/ghcr-cleanup@10e1521c9e3d686a6ca828aba4651b1918f6e645 # v1

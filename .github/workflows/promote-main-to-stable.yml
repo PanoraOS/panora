@@ -108,7 +108,7 @@ jobs:
     uses: projectbluefin/actions/.github/workflows/reusable-promote-squash.yml@10e1521c9e3d686a6ca828aba4651b1918f6e645 # v1
     with:
       variants: >-
-        [{"image":"${{ github.event.repository.name }}"}]
+        [{"image":"${{ github.event.repository.name }}"},{"image":"${{ github.event.repository.name }}-nvidia"}]
       cosign_identity_regexp: >-
         ^https://github\.com/${{ github.repository }}/\.github/workflows/
       registry: ghcr.io/${{ github.repository_owner }}
@@ -325,7 +325,7 @@ jobs:
       pr_number: ${{ needs.locate-promotion-pr.outputs.pr_number }}
       registry: ghcr.io/${{ github.repository_owner }}
       variants: >-
-        [{"image":"${{ github.event.repository.name }}"}]
+        [{"image":"${{ github.event.repository.name }}"},{"image":"${{ github.event.repository.name }}-nvidia"}]
       cosign_identity_regexp: >-
         ^https://github\.com/${{ github.repository }}/\.github/workflows/
       target_tag: testing
@@ -354,32 +354,41 @@ jobs:
           REPOSITORY: ${{ github.repository }}
           PR_NUMBER: ${{ needs.locate-promotion-pr.outputs.pr_number }}
           IMAGE: ghcr.io/${{ github.repository_owner }}/${{ github.event.repository.name }}
+          REPO_NAME: ${{ github.event.repository.name }}
         run: |
           set -euo pipefail
           IMAGE="${IMAGE,,}"
+          REPO_LOWER="${REPO_NAME,,}"
           head_sha=$(gh pr view "${PR_NUMBER}" --repo "${REPOSITORY}" --json headRefOid --jq .headRefOid)
-          expected="$(skopeo inspect --format '{{.Digest}}' "docker://${IMAGE}:testing" 2>/dev/null || echo '')"
-          found=0
-          if [[ "${expected}" =~ ^sha256:[0-9a-f]{64}$ ]]; then
-            runs=$(gh run list --repo "${REPOSITORY}" --workflow build-image.yml \
-              --branch main --status success --limit 100 --json databaseId)
-            scratch=$(mktemp -d)
-            trap 'rm -rf -- "${scratch}"' EXIT
-            while IFS= read -r run_id; do
-              candidate="${scratch}/${run_id}"
-              gh run download "${run_id}" --repo "${REPOSITORY}" \
-                --name sbom-finpilot --dir "${candidate}" 2>/dev/null || continue
-              [[ -f "${candidate}/image-digest" ]] || continue
-              if [[ "$(<"${candidate}/image-digest")" == "${expected}" ]]; then
-                found=1
-                break
-              fi
-            done < <(jq -r '.[].databaseId' <<<"${runs}")
-          fi
-          if [[ "${found}" == 1 ]]; then
-            state=success; desc="An SBOM matches the image this promotion releases"
+          runs=$(gh run list --repo "${REPOSITORY}" --workflow build-image.yml \
+            --branch main --status success --limit 100 --json databaseId)
+          scratch=$(mktemp -d)
+          trap 'rm -rf -- "${scratch}"' EXIT
+          all_found=1
+          for suffix in "" "-nvidia"; do
+            expected="$(skopeo inspect --format '{{.Digest}}' "docker://${IMAGE}${suffix}:testing" 2>/dev/null || echo '')"
+            found=0
+            if [[ "${expected}" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+              while IFS= read -r run_id; do
+                candidate="${scratch}/${run_id}${suffix}"
+                gh run download "${run_id}" --repo "${REPOSITORY}" \
+                  --name "sbom-${REPO_LOWER}${suffix}" --dir "${candidate}" 2>/dev/null || continue
+                [[ -f "${candidate}/image-digest" ]] || continue
+                if [[ "$(<"${candidate}/image-digest")" == "${expected}" ]]; then
+                  found=1
+                  break
+                fi
+              done < <(jq -r '.[].databaseId' <<<"${runs}")
+            fi
+            if [[ "${found}" != 1 ]]; then
+              all_found=0
+              break
+            fi
+          done
+          if [[ "${all_found}" == 1 ]]; then
+            state=success; desc="An SBOM matches each variant this promotion releases"
           else
-            state=failure; desc="No SBOM matches :testing; the release will fail. Rebuild main first."
+            state=failure; desc="Missing SBOM matching :testing for one or more variants; the release will fail. Rebuild main first."
           fi
           gh api "repos/${REPOSITORY}/statuses/${head_sha}" \
             -f state="${state}" -f context="release/sbom" -f description="${desc}"

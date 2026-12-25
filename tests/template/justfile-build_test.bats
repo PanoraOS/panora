@@ -200,7 +200,7 @@ podman_build_args() {
     local args
     args="$(podman_build_args)"
     [[ "${args}" == *"--build-arg IMAGE_NAME=finpilot"* ]]
-    [[ "${args}" == *"--build-arg IMAGE_VENDOR=projectbluefin"* ]]
+    [[ "${args}" == *"--build-arg IMAGE_VENDOR=panoraos"* ]]
     [[ "${args}" == *"--build-arg UBLUE_IMAGE_TAG=stable"* ]]
     [[ "${args}" == *"--build-arg BASE_IMAGE_NAME=silverblue"* ]]
 }
@@ -333,14 +333,14 @@ podman_build_args() {
     [ "$status" -eq 0 ]
     local args
     args="$(podman_build_args)"
-    [[ "${args}" == *"--cache-from ghcr.io/projectbluefin/finpilot"* ]]
+    [[ "${args}" == *"--cache-from ghcr.io/panoraos/finpilot"* ]]
     [[ "${args}" != *"--cache-to"* ]]
 }
 
 @test "build: writes the layer cache when REGISTRY_CACHE_WRITE=1" {
     REGISTRY_CACHE_WRITE=1 run_just build finpilot stable
     [ "$status" -eq 0 ]
-    [[ "$(podman_build_args)" == *"--cache-to ghcr.io/projectbluefin/finpilot"* ]]
+    [[ "$(podman_build_args)" == *"--cache-to ghcr.io/panoraos/finpilot"* ]]
 }
 
 @test "build: skips cache args entirely when the cache ref is unreachable" {
@@ -414,6 +414,18 @@ podman_build_args() {
     [ -n "${marker}" ]
     [ -n "${arg}" ]
     [ "${arg}" -gt "${marker}" ]
+}
+
+@test "build: omits NVIDIA build arg when NVIDIA is unset" {
+    run_just build panora stable
+    [ "$status" -eq 0 ]
+    [[ "$(podman_build_args)" != *"--build-arg NVIDIA="* ]]
+}
+
+@test "build: forwards NVIDIA build arg when set" {
+    NVIDIA=1 run_just build panora-nvidia stable
+    [ "$status" -eq 0 ]
+    [[ "$(podman_build_args)" == *"--build-arg NVIDIA=1"* ]]
 }
 
 @test "Justfile: the output chown does not read USER" {
