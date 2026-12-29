@@ -129,7 +129,7 @@ key to generate or store.
 
 ```bash
 cosign verify \
-  --certificate-identity-regexp="https://github.com/panoraos/panora/.github/workflows/" \
+  --certificate-identity-regexp="https://github.com/PanoraOS/panora/.github/workflows/" \
   --certificate-oidc-issuer="https://token.actions.githubusercontent.com" \
   ghcr.io/panoraos/panora:stable
 ```

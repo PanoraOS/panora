@@ -302,10 +302,20 @@ jobs:
     permissions:
       contents: write
       actions: read
+      packages: read
     environment:
       name: production
       url: ${{ needs.normalize-image.outputs.image }}:${{ inputs.stream_name }}
     steps:
+      - name: Authenticate to GHCR for skopeo reads
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE: ${{ needs.normalize-image.outputs.image }}
+        run: |
+          set -euo pipefail
+          registry_host="${IMAGE%%/*}"
+          echo "${GH_TOKEN}" | skopeo login "${registry_host}" --username "${{ github.actor }}" --password-stdin
+
       - name: Find build artifact for the promoted digest
         id: build_run
         if: inputs.generate_sbom_inline == false

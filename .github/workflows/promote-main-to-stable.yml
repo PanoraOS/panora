@@ -348,6 +348,13 @@ jobs:
       statuses: write
       pull-requests: read
     steps:
+      - name: Authenticate to GHCR for skopeo reads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "${GH_TOKEN}" | skopeo login ghcr.io --username "${{ github.actor }}" --password-stdin
+
       - name: Check for a retained SBOM matching :testing
         env:
           GH_TOKEN: ${{ github.token }}
